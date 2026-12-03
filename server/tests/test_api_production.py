@@ -75,6 +75,28 @@ def _lists(client, h):
     return b, w
 
 
+def test_demo_setup_uses_real_verdicts_and_preserves_existing_history(client, tmp_path):
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("prepare_demo", SERVER_DIR.parent / "scripts/prepare_demo.py")
+    demo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(demo)
+    account_path = tmp_path / "account.json"
+    account = demo.prepare_demo(client, account_path)
+    assert account_path.stat().st_mode & 0o777 == 0o600
+    token = client.post("/api/v1/auth/login", json=account).json()["access_token"]
+    client.headers["Authorization"] = "Bearer " + token
+    events = client.get("/api/v1/events").json()
+    assert events["total"] == 6
+    assert {e["tier"] for e in events["events"]} >= {"safe", "moderate", "critical"}
+    client.post("/api/v1/phishing/whitelist", json={"domain": "signin.demo.invalid"})
+    client.post("/api/v1/phishing/whitelist", json={"domain": "other.demo.invalid"})
+    assert demo.prepare_demo(client, account_path) == account
+    token = client.post("/api/v1/auth/login", json=account).json()["access_token"]
+    client.headers["Authorization"] = "Bearer " + token
+    assert client.get("/api/v1/events").json() == events
+    assert client.get("/api/v1/phishing/whitelist").json() == {"whitelist": [{"domain": "other.demo.invalid"}]}
+
+
 # --------------------------------------------------------------------------- #
 # Overrides: whitelist and blocklist are mutually exclusive
 # --------------------------------------------------------------------------- #

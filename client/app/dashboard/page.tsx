@@ -2,6 +2,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { ShieldAlert, CheckCircle, Ban, Trash2, Download, CreditCard, X, RefreshCw, Zap } from "lucide-react";
 import { errorMessage, API_V1_URL, type SecurityEvent, type ScoreResult } from "@/lib/api";
+import URLScanner from "@/components/URLScanner";
 
 export default function DashboardPage() {
   const [showLogs, setShowLogs] = useState(true);
@@ -195,6 +196,8 @@ export default function DashboardPage() {
         {/* Left Column */}
         <div className="lg:col-span-4 2xl:col-span-3 flex flex-col gap-5">
 
+          <URLScanner onScan={() => { setShowLogs(true); void refreshEvents(); }} />
+
           {/* Avg Security Score */}
           <div className="surface-panel p-6 flex flex-col">
             <h3 className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Avg Security Score</h3>
@@ -220,7 +223,7 @@ export default function DashboardPage() {
           <div className="surface-panel p-5 flex flex-col gap-3">
             <h3 className="text-sm font-medium flex items-center gap-2 mb-1">
               <Ban className="w-4 h-4 text-destructive" />
-              Blocked Sites
+              Recent Risky URLs
             </h3>
             <div className="flex flex-col gap-2 w-full">
               {blockedSites
@@ -229,7 +232,7 @@ export default function DashboardPage() {
                   <BlockedSite key={event.id} domain={event.target} reason={event.type.toUpperCase()} />
               ))}
               {blockedSites.length === 0 && (
-                <div className="text-muted-foreground text-[13px] py-2 text-center">No blocks recently</div>
+                <div className="text-muted-foreground text-[13px] py-2 text-center">No risky URLs recently</div>
               )}
             </div>
           </div>
@@ -423,7 +426,7 @@ export default function DashboardPage() {
                       className="w-full px-3 py-2 input-base font-mono text-sm"
                       placeholder="e.g. 14"
                     />
-                    <span className="text-[10px] text-muted-foreground block mt-1">Off-hours (2:00–4:00 AM) increase anomaly score</span>
+                    <span className="text-[10px] text-muted-foreground block mt-1">Before 5 AM with more than 5 attempts triggers a rule</span>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1.5">Geo Distance (km from home)</label>
@@ -448,7 +451,7 @@ export default function DashboardPage() {
                   {fraudLoading ? (
                     <>
                       <RefreshCw className="w-4 h-4 animate-spin" />
-                      Evaluating Neural Models...
+                      Evaluating Transaction Rules...
                     </>
                   ) : (
                     <>
@@ -490,7 +493,7 @@ export default function DashboardPage() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs font-mono bg-card p-2 rounded-lg border border-border">
                     <div className="text-muted-foreground">Rule Score: <span className="text-foreground font-semibold">{fraudResult.breakdown?.rule_score}/100</span></div>
-                    <div className="text-muted-foreground">ML Score: <span className="text-foreground font-semibold">{fraudResult.breakdown?.ml_score}/100</span></div>
+                    <div className="text-muted-foreground">Final Score: <span className="text-foreground font-semibold">{fraudResult.final_score}/100</span></div>
                   </div>
 
                   {fraudResult.reasons && fraudResult.reasons.length > 0 && (

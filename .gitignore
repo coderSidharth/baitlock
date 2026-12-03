@@ -64,3 +64,4 @@ Thumbs.db
 *.db-shm
 *.db-journal
 .pytest_cache/
+.demo/

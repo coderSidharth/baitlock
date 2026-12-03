@@ -30,5 +30,5 @@ jobs:
         working-directory: client
       - run: npm run lint && npx tsc --noEmit && npm run build
         working-directory: client
-      - run: node --test tests/extension.test.cjs
+      - run: node --test tests/*.test.cjs
       - run: python scripts/build_extension.py

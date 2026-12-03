@@ -2,6 +2,16 @@
 
 This project contains a Next.js frontend (`client`), a FastAPI backend (`server`), and a Chrome extension (`extension`).
 
+## Demo in one command
+
+Run `./present.sh` from the repository root, or double-click `Demo.command` on
+macOS. It builds the dashboard, prepares an isolated `.demo/` database, verifies
+API/model readiness, and opens the slides and sign-in page. The terminal prints
+the demo account credentials. Use `./present.sh --check` for a startup rehearsal.
+See [DEMO.txt](DEMO.txt) for the five-minute walkthrough and recovery steps.
+The dashboard includes a URL checker with safe and suspicious examples, so the
+core detection demo can be shown without installing the extension or an LLM.
+
 ## Prerequisites
 
 Ensure you have the following installed on your system:
@@ -188,7 +198,7 @@ Community votes are advisory and cannot alter a detection verdict. The synthetic
 uv sync --project server --frozen
 uv run --project server pytest -q server/tests
 python3 -m unittest discover -s tests -p 'test_*.py'
-node --test tests/extension.test.cjs
+node --test tests/*.test.cjs
 cd client
 npm ci
 npm run lint

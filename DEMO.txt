@@ -1,0 +1,86 @@
+BAITLOCK — DEMO RUN SHEET
+
+START
+Double-click Demo.command in Finder, or run:
+  cd /Users/macsid/baitlock
+  ./present.sh
+
+The launcher builds the dashboard, migrates a separate demo database, checks
+database/model readiness, and opens the slides and sign-in page. The first run
+needs internet to install dependencies. Run it once before arriving at the venue.
+Keep its terminal open during the presentation. Ctrl+C stops its two servers.
+
+Use the email and password printed in that terminal. They are also saved locally
+in .demo/account.json. These credentials, the database, logs and secret key are
+ignored by Git. Your regular server/events.db is not used or modified.
+
+FIVE-MINUTE DEMO
+1. Slides (60–90 seconds)
+   Use the arrow keys. Explain: extension + API + dashboard; rules and trained
+   URL model; optional content AI; personal allow/block lists take priority.
+   Focus on slides 1, 3, 7 and 8, then move to the application.
+
+2. URL detection (60 seconds)
+   Sign in at http://localhost:3000/login with the printed demo credentials.
+   The Threat Matrix already contains six examples scored by the real API.
+   In Check a URL, choose Safe example, then Scan URL: expect SAFE.
+   Choose Suspicious example, then Scan URL: expect HIGH or CRITICAL risk.
+   Explain the userinfo trick: in example.com@signin.demo.invalid, the actual
+   host is signin.demo.invalid. The checker never opens this destination.
+   Higher safety scores are safer; they are estimates, not guarantees.
+
+3. Transaction screening (60 seconds)
+   Click Simulate Fraud Txn. Try Normal purchase, then evaluate the transaction.
+   Try Over-limit amount and evaluate again to show the score and reasons change.
+   For CRITICAL/FRAUD: amount 15000, velocity 25, hour 3, geo-distance 6000.
+   Explain that transaction screening uses deterministic rules in this demo.
+
+4. Overrides and live activity (60 seconds)
+   Open Overrides from the sidebar. blocked.demo.invalid is seeded
+   in the personal blocklist. Scan https://blocked.demo.invalid from the
+   dashboard: expect BLOCKED (User Blocklist), 0/100.
+   In Overrides, click Mark Safe on signin.demo.invalid, then scan the
+   Suspicious example again: expect SAFE (Reviewed by You). To restore detection,
+   remove signin.demo.invalid from the Whitelist tab. Open Live feed: scans appear
+   automatically (polls every ten seconds). Export logs from Threat Matrix.
+
+5. Browser extension (optional, 60 seconds)
+   Use Google Chrome. Open chrome://extensions, enable Developer mode, and
+   Load unpacked -> select this repository's extension folder. Pin Baitlock.
+   Sign in again in the dashboard after loading the extension so auth can sync,
+   or sign in in the extension popup with the same demo credentials.
+   Open https://example.com for a safe page. For a controlled block, enter
+   https://blocked.demo.invalid while that domain is on the blocklist.
+   Show the warning screen; choose Go Back Safely. Do not visit live phishing
+   sites. .invalid is a reserved test suffix and will not load as a real site.
+
+WHAT TO SAY IF ASKED
+- URL quick checks use rules, the trained model and bundled reputation; they
+  skip page fetching and LLM requests. The core demo works without an AI service.
+- Content analysis and AI chat require a working Groq key or local Ollama model.
+  Do not promise AI chat unless you have verified that provider before the demo.
+- ROC-AUC 0.9159 is a held-out ranking metric, not "92% accuracy".
+- Blocking-threshold precision/recall: 95.8% / 68.1% at model p >= 0.75.
+  End-to-end reference results are 52/52 phishing blocked and 1/112 legitimate
+  sites blocked. These are measured test sets, not universal guarantees.
+- Community flags are advisory. The code does not perform live WHOIS checks.
+
+BEFORE LEAVING
+Run ./present.sh --check to rehearse startup and seed an empty demo account.
+Then run ./present.sh for the actual presentation. Close any older server using
+ports 3000 or 8000; the launcher reports conflicts without killing other apps.
+Check that the extension is loaded and pinned if you plan to show it.
+
+RECOVERY
+- Startup failed: inspect .demo/build.log, migrations.log, server.log, client.log.
+  Model readiness must report the shipped artifact, not a fallback model.
+- Sign-in expired: sign in again (sessions expire after one hour by default).
+- Empty feed after clearing logs: stop and rerun the launcher to reseed it.
+- Keep the demo terminal's credentials available for another sign-in.
+- Slides load bundled local fonts and do not need Google Fonts access.
+- As a fallback, the dashboard URL checker shows the same detection API without
+  needing the extension. Keep http://localhost:8000/docs available for questions.
+
+Repeated launches preserve the demo account and existing activity. Setup restores
+the safe/suspicious examples and ensures blocked.demo.invalid is blocklisted.
+Other overrides and existing events are retained.
