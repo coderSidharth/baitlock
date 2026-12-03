@@ -32,3 +32,28 @@ jobs:
         working-directory: client
       - run: node --test tests/*.test.cjs
       - run: python scripts/build_extension.py
+  windows-demo:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.11.28"
+          python-version: "3.12"
+      - run: .\Demo.cmd --check
+        shell: cmd
+      - name: Check seed data and clean shutdown
+        shell: pwsh
+        run: |
+          if (!(Test-Path .demo/events.db) -or !(Test-Path .demo/account.json)) { throw "Missing demo data" }
+          if (Get-NetTCPConnection -State Listen -LocalPort 3000,8000 -ErrorAction SilentlyContinue) { throw "Demo servers still running" }
+      - name: Show service logs on failure
+        if: failure()
+        shell: pwsh
+        run: Get-ChildItem .demo/*.log -ErrorAction SilentlyContinue | Get-Content -Tail 50

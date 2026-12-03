@@ -1,0 +1,35 @@
+Baitlock on Windows
+
+1. In File Explorer, right-click the downloaded ZIP and choose Extract All.
+   Open the extracted project folder in a local, writable location.
+
+2. Double-click Demo.cmd. If it says a tool is missing, open Windows Terminal
+   and run the relevant command, then reopen Demo.cmd from File Explorer.
+
+   winget install --id OpenJS.NodeJS.22 -e
+   winget install --id astral-sh.uv -e
+
+   If WinGet is unavailable, get Node.js 22 LTS (Windows installer) from
+   https://nodejs.org/en/download and uv from
+   https://docs.astral.sh/uv/getting-started/installation/#windows
+
+3. Keep the laptop online for first setup. The launcher installs Python 3.12
+   and the project dependencies, builds the dashboard, prepares six sample
+   events, then opens the slides and the sign-in page. Use the email and
+   password in the launcher window. Keep that window open while presenting.
+   Press Enter there when you finish.
+
+4. Follow DEMO.txt for the five-minute walkthrough. For the optional extension,
+   open chrome://extensions in Chrome, enable Developer mode, click Load
+   unpacked and select the extracted extension folder. Sign in to the Baitlock
+   dashboard in the same browser. AI chat needs the Windows laptop's own
+   configured Groq key or Ollama model (see server/.env.example).
+
+If a tab does not open, use http://localhost:3000/login for the dashboard and
+double-click baitlock-presentation.html for the slides. To run the rehearsal
+without opening tabs, open Terminal in the project folder and run:
+  .\Demo.cmd --check
+
+Your demo login and activity stay in .demo under the extracted folder. The
+next launch reuses them. For a startup problem, read the message in the terminal
+and check .demo/server.log and .demo/client.log.

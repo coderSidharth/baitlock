@@ -1,14 +1,16 @@
 BAITLOCK — DEMO RUN SHEET
 
 START
-Double-click Demo.command in Finder, or run:
+On Windows, double-click Demo.cmd. See START HERE - Windows.txt for setup.
+On macOS, double-click Demo.command in Finder, or run:
   cd /Users/macsid/baitlock
   ./present.sh
 
 The launcher builds the dashboard, migrates a separate demo database, checks
 database/model readiness, and opens the slides and sign-in page. The first run
 needs internet to install dependencies. Run it once before arriving at the venue.
-Keep its terminal open during the presentation. Ctrl+C stops its two servers.
+Keep its terminal open during the presentation. On Windows, press Enter to stop
+the servers. On macOS, press Ctrl+C.
 
 Use the email and password printed in that terminal. They are also saved locally
 in .demo/account.json. These credentials, the database, logs and secret key are
@@ -66,8 +68,9 @@ WHAT TO SAY IF ASKED
 - Community flags are advisory. The code does not perform live WHOIS checks.
 
 BEFORE LEAVING
-Run ./present.sh --check to rehearse startup and seed an empty demo account.
-Then run ./present.sh for the actual presentation. Close any older server using
+On Windows run .\Demo.cmd --check to rehearse, then double-click Demo.cmd.
+On macOS run ./present.sh --check to rehearse startup and seed an empty demo account.
+On macOS run ./present.sh for the actual presentation. Close any older server using
 ports 3000 or 8000; the launcher reports conflicts without killing other apps.
 Check that the extension is loaded and pinned if you plan to show it.
 

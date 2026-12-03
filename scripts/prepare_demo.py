@@ -13,7 +13,7 @@ SUSPICIOUS_URL = "http://example.com@signin.demo.invalid/login"
 BLOCKED_DOMAIN = "blocked.demo.invalid"
 
 
-def prepare_demo(session, account_path: Path):
+def prepare_demo(session, account_path: Path, *, show_credentials=True):
     if account_path.exists():
         account = json.loads(account_path.read_text())
     else:
@@ -58,9 +58,10 @@ def prepare_demo(session, account_path: Path):
     # Do not leave a setup session consuming one of the account's ten session slots.
     response = session.post(BASE + "/auth/logout", timeout=30)
     response.raise_for_status()
-    print("\nDemo login (local demo database only):")
-    print("Email:", account["email"])
-    print("Password:", account["password"])
+    if show_credentials:
+        print("\nDemo login (local demo database only):")
+        print("Email:", account["email"])
+        print("Password:", account["password"])
     return account
 
 

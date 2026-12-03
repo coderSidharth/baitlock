@@ -4,7 +4,9 @@ This project contains a Next.js frontend (`client`), a FastAPI backend (`server`
 
 ## Demo in one command
 
-Run `./present.sh` from the repository root, or double-click `Demo.command` on
+On Windows, extract the ZIP and double-click `Demo.cmd`. See the [Windows setup guide](START%20HERE%20-%20Windows.txt) for first-run requirements.
+
+On macOS, run `./present.sh` from the repository root, or double-click `Demo.command` on
 macOS. It builds the dashboard, prepares an isolated `.demo/` database, verifies
 API/model readiness, and opens the slides and sign-in page. The terminal prints
 the demo account credentials. Use `./present.sh --check` for a startup rehearsal.
