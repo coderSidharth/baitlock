@@ -1,248 +1,180 @@
-# Baitlock - Phishing Shield
+# Baitlock
 
-This project contains a Next.js frontend (`client`), a FastAPI backend (`server`), and a Chrome extension (`extension`).
+Baitlock combines a browser extension, web dashboard, and API for phishing URL checks and rule-based transaction screening. URL checks combine personal overrides, deterministic rules, a trained classifier, and bundled domain reputation. Page-content analysis and chat optionally use Ollama or Groq.
 
-## Demo in one command
+Higher scores mean safer results. Scores are estimates: false positives and missed threats are possible. Transaction screening is a demonstration, not payment authorization.
 
-On Windows, extract the ZIP and double-click `Demo.cmd`. See the [Windows setup guide](START%20HERE%20-%20Windows.txt) for first-run requirements.
+## Architecture
 
-On macOS, run `./present.sh` from the repository root, or double-click `Demo.command` on
-macOS. It builds the dashboard, prepares an isolated `.demo/` database, verifies
-API/model readiness, and opens the slides and sign-in page. The terminal prints
-the demo account credentials. Use `./present.sh --check` for a startup rehearsal.
-See [DEMO.txt](DEMO.txt) for the five-minute walkthrough and recovery steps.
-The dashboard includes a URL checker with safe and suspicious examples, so the
-core detection demo can be shown without installing the extension or an LLM.
+| Directory | Responsibility |
+| --- | --- |
+| [`client/`](client/) | Next.js 16 / React 19 dashboard: scans, events, overrides, profile, and chat |
+| [`server/`](server/) | FastAPI API, SQLAlchemy persistence, Alembic migrations, detection, and authentication |
+| [`extension/`](extension/) | Chrome Manifest V3 navigation checks, warning screens, and manual scans |
+| [`scripts/`](scripts/) | Extension packaging, isolated demo setup, and live API checks |
+| [`tests/`](tests/), [`server/tests/`](server/tests/) | Extension, presentation, packaging, API, security, model, and migration tests |
 
-## Prerequisites
+The dashboard and extension call `/api/v1`. SQLite is the default database; PostgreSQL is supported. Personal overrides take priority, with blocklist matches checked first. Community votes are advisory. Quick scans skip destination fetching and LLM calls; deep scans may fetch public page content and send an excerpt to an AI provider.
 
-Ensure you have the following installed on your system:
-- [bun](https://bun.sh/) (for the frontend)
-- [uv](https://docs.astral.sh/uv/) (for the backend)
-- Python 3.12+ (managed via `uv` or installed locally)
+## Requirements
 
----
+- Node.js 22 and npm, matching CI, containers, and demo launchers.
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) and Python 3.12, which uv can install. `server/.python-version` selects 3.12; newer Python versions are permitted by metadata but not exercised by CI.
+- Chrome 111+ for the optional extension.
+- Internet for dependency installation, dataset downloads, and Groq. Quick URL checks use bundled assets and need no AI account.
 
-## Running the Application Locally
+Use the committed npm and uv lockfiles for repeatable dependency installs.
 
-You will need two separate terminal windows to run the frontend and backend simultaneously.
+## Local setup
 
-### 1. Start the Backend (FastAPI)
-
-Open a terminal and navigate to the `server` directory:
+Start the API:
 
 ```bash
-cd server
-```
-
-Copy the example environment variables and configure your LLM provider (Ollama or Groq API):
-
-```bash
+git clone https://github.com/coderSidharth/baitlock.git
+cd baitlock/server
 cp .env.example .env
-```
-*Note: Make sure to open `.env` and set `LLM_PROVIDER`, `OLLAMA_MODEL`, or `GROQ_API_KEY` accordingly before starting.*
-
-Install the dependencies (if you haven't already):
-
-```bash
-uv sync
-```
-*(Note: `uv` will automatically create a `.venv` virtual environment for you.)*
-
-Initialize the SQLite database with Alembic migrations:
-
-```bash
+uv sync --frozen
 uv run alembic upgrade head
+uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Run the FastAPI development server:
+Set a private, stable `SECRET_KEY` in `server/.env`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(64))"`. Without one, development uses a temporary key and sessions reset on restart. Ollama is the default AI provider; Groq needs your own `GROQ_API_KEY`. AI configuration is optional for URL checks, and content analysis can fall back between configured providers.
 
-```bash
-uv run fastapi dev app/main.py
-```
-*(Alternatively, you can run `uv run uvicorn app.main:app --reload`)*
-
-The backend server will start at **http://localhost:8000** (or similar, check the terminal output).
-
----
-
-### 2. Start the Frontend (Next.js)
-
-Open a **new** terminal window and navigate to the `client` directory:
+In a second terminal, from the repository root:
 
 ```bash
 cd client
+cp .env.example .env.local
+npm ci
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Install the Node.js dependencies using `bun`:
+On Windows PowerShell, replace `cp` with `Copy-Item`. Open [the dashboard](http://localhost:3000), create an account, and sign in. `NEXT_PUBLIC_API_URL` defaults to `http://localhost:8000`: use an API **origin without `/api/v1`**. This is public browser configuration and must contain no secrets. API reference: [Swagger UI](http://localhost:8000/docs).
+
+Check a URL without opening the destination:
 
 ```bash
-bun install
+curl http://localhost:8000/api/v1/phishing/check \
+  -H 'Content-Type: application/json' \
+  -d '{"url":"https://example.com","fast_mode":true}'
 ```
 
-Run the Next.js development server:
+Anonymous checks are supported; account features and personal overrides require a bearer token. Use safe examples or reserved `.invalid` domains for demonstrations.
 
-```bash
-bun run dev
-```
+### Browser extension
 
-The frontend will be available at **http://localhost:3000** (or similar, check the terminal output).
+1. Open `chrome://extensions`, enable **Developer mode**, and choose **Load unpacked**.
+2. Select this repository's `extension/` directory and pin Baitlock.
+3. Sign in through its popup, or sign in again in the dashboard to sync the validated session.
 
----
+The unpacked extension and checked-in download target localhost. Automatic checks use the fast API path; manual scans may send visible page text. Failed scans hold the destination and offer an explicit continue action. Navigation interception does not guarantee that no destination network activity occurs first.
 
-### 3. Install the Chrome Extension
+### Isolated demo
 
-To enable real-time phishing detection in your browser:
-1. Open Google Chrome and navigate to `chrome://extensions/`.
-2. Enable **Developer mode** in the top right corner.
-3. Click **Load unpacked** and select the `extension` folder located in the root of this project.
-4. The Baitlock Phishing Shield extension is now active!
+On macOS, run `./present.sh` or double-click `Demo.command`; on Windows, double-click `Demo.cmd`. Rehearse with `./present.sh --check` or `.\Demo.cmd --check`. The launchers build the dashboard, migrate a separate database, verify readiness, and prepare sample activity.
 
----
+Generated credentials are printed locally and saved with demo data in ignored `.demo/`; keep it private. Existing demo activity is retained, and regular `server/events.db` is not used. See [`DEMO.txt`](DEMO.txt) and the [Windows guide](START%20HERE%20-%20Windows.txt).
 
-## Phishing Detection Model
+## Model and datasets
 
-The Layer-2 URL classifier ships pre-trained (`server/app/features/phishing/phishing_url_model.pkl`,
-v2.1.0, HistGradientBoostingClassifier). Full metrics, data sources and limitations are in
-[`model_card.json`](server/app/features/phishing/model_card.json).
+No dataset download or retraining is needed to run Baitlock. Retain these assets:
 
-**Evaluation** — 35,151 held-out URLs from registered domains never seen in training:
+| Asset | Purpose |
+| --- | --- |
+| `server/app/features/phishing/phishing_url_model.pkl` | Shipped v2.1.0 HistGradientBoosting classifier; removal triggers degraded fallback scoring |
+| `server/app/features/phishing/model_card.json` | Model schema, provenance, evaluation, and limitations |
+| `server/app/features/phishing/data/popular_domains.txt` | Offline domain reputation |
+| `server/data/phishtank_sample.csv` | Input to the dataset builder, not the full training dataset |
+| `server/app/features/phishing/reference_urls.py` | Curated evaluation URLs and fallback training |
 
-| Metric | Value |
-|---|---|
-| ROC-AUC | 0.9159 |
-| PR-AUC | 0.9435 |
-| Precision / recall / FPR at the blocking threshold (p ≥ 0.75) | 95.8% / 68.1% / 4.0% |
-| Precision / recall / FPR at p ≥ 0.90 | 98.4% / 57.0% / 1.2% |
-| End-to-end (rules + model + reputation): reference phishing URLs blocked | 52/52 |
-| End-to-end: real legitimate sites blocked (sign-in, OAuth, banking, wallets…) | 1/112 |
+The [model card](server/app/features/phishing/model_card.json) records 35,151 held-out URLs grouped by registered domain: ROC-AUC **0.9159**, PR-AUC **0.9435**, and precision/recall **95.83% / 68.11%** at model probability ≥ 0.75 (false-positive rate **3.95%**). These are historical offline metrics, not current real-world accuracy or the combined service's decision threshold. Malicious pages on reputable hosting platforms are difficult to identify from URL features alone.
 
-The model is one signal among several: user block/allow lists always win, deterministic rules catch IPs,
-punycode, `user@host` tricks and plain HTTP, and the optional LLM layer analyses page content.
+From `server/`, rebuild and retrain with:
 
-### Retraining
-
-```bash
-cd server
-```
 ```bash
 uv run python scripts/build_dataset.py --raw-dir /tmp/baitlock-raw
-```
-```bash
 uv run python train.py --compare
 ```
 
-`build_dataset.py` downloads the public sources, de-duplicates and de-biases them (balanced classes, matched
-host-only/full-URL mix, per-domain caps, no cross-label conflicts) and regenerates the domain-reputation list.
-The build is deterministic. `train.py` prints the held-out metrics and an end-to-end check, then writes the
-model bundle and model card. The service validates the bundle's feature schema at startup and reports it at
-`GET /api/v1/health`.
+Choose an absolute raw-data directory outside the repository, including a suitable path on Windows. Generated `server/data/training/urls.csv` and `dataset_stats.json` are ignored. The builder regenerates the reputation list; training replaces the model and model card. Review replacements before committing and re-sign trusted artifacts for production.
 
----
+Sources include Phishing.Database, PhishTank snapshots, the faizann24 dataset, ISCX benign URLs, and Cisco Umbrella rankings. Sampling uses a fixed seed, but upstream feeds change: exact reproduction requires identical raw inputs and locked dependencies. The model card records input hashes. Treat dataset URLs as potentially malicious strings and review source redistribution terms.
 
-## Production Deployment
+## Production
 
-**Backend** (`server/.env`, see `server/.env.example`):
+Back up existing databases before migrations. Configure [`server/.env.example`](server/.env.example) as a private `server/.env`:
 
-| Variable | Production value |
-|---|---|
-| `ENVIRONMENT` | `production` — the server refuses to start without a strong `SECRET_KEY` or with a wildcard CORS origin |
-| `SECRET_KEY` | a stable random secret: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
-| `ALLOWED_ORIGINS` | your dashboard origin(s), comma-separated, e.g. `https://app.example.com` |
-| `DATABASE_URL` | `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require` (SQLite runs in WAL mode and is fine for a single instance) |
-| `LLM_PROVIDER` / `GROQ_API_KEY` | optional content analysis; detection works without it |
+| Setting | Requirement |
+| --- | --- |
+| `ENVIRONMENT=production` | Rejects placeholder/short JWT secrets and wildcard CORS |
+| `SECRET_KEY` | Stable random secret of at least 32 characters, shared across workers |
+| `MODEL_HMAC_KEY` | Separate private key for trusted model signing and verification |
+| `ALLOWED_ORIGINS` | Explicit HTTPS dashboard origins |
+| `DATABASE_URL` | SQLite for a local single instance, or `postgresql+psycopg://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require` |
+| `LLM_PROVIDER`, `OLLAMA_*`, `GROQ_*` | Optional AI configuration; containerized Ollama clients need a reachable provider address |
 
-Run schema migrations before starting the API. For PostgreSQL, use the `postgresql+psycopg://` URL shown above; URL-encode special characters in the username or password.
-
-For an existing database created by an earlier Baitlock release (before the migrations were complete), mark the old migration chain as applied once, then run the repair migration:
+URL-encode database credentials. From `server/`, with the deployment's model key configured in a trusted build environment:
 
 ```bash
-uv run alembic stamp eeb12aaa3456
+uv run python -m app.features.phishing.phishing_ml --sign
 uv run alembic upgrade head
-```
-
-Use `alembic upgrade head` directly for a new database or a database that already has an Alembic revision recorded.
-```bash
 uv run uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 2 --proxy-headers
 ```
 
-Serve it behind HTTPS. Failed logins are rate-limited per (IP, email); with several instances, also rate-limit
-at the reverse proxy because the in-process limiter is per worker.
+Deploy `.pkl.sig` alongside the model and give the API the same private key. Never sign untrusted models or sign automatically at server startup. Restricted pickle loading still requires trusted artifacts. Rotating the model key requires re-signing; rotating the JWT key invalidates tokens.
 
-**Frontend** (`client/.env`, see `client/.env.example`): set `NEXT_PUBLIC_API_URL` to the public API URL, then
+For a legacy populated database **without Alembic history**, inspect its schema against the repair migration before using `alembic stamp eeb12aaa3456` followed by `alembic upgrade head`. New databases and databases with recorded revisions use `upgrade head` directly. Never stamp arbitrary databases to bypass migrations. See [`AUDIT_RESOLUTION.md`](AUDIT_RESOLUTION.md).
 
-```bash
-bun run build && bun run start
-```
+Set the dashboard's API origin before `npm run build`, then use `npm run start` in `client/`. `NEXT_PUBLIC_API_URL` is embedded at build time; optional `BACKEND_INTERNAL_URL` controls server-side rewrites, not browser requests.
 
-**Extension**: use `scripts/build_extension.py` to generate a package for your HTTPS API and dashboard origins; see the release instructions below.
+For containers, configure secrets and sign the model **before** `docker compose up --build`. Set `NEXT_PUBLIC_API_URL` in the Compose shell to the browser-reachable API origin. [`compose.yaml`](compose.yaml) binds ports to loopback and persists SQLite in a named volume. Put an HTTPS reverse proxy in front and preserve the volume to retain data.
 
-**Health check**: `GET /api/v1/health` returns `healthy` only when the database is reachable and the shipped
-model artifact loaded (not the fallback model).
-
-### Tests
+Build an extension for your actual HTTPS origins before packaging the dashboard image:
 
 ```bash
-cd server && uv run --with pytest python -m pytest -q tests
+python3 scripts/build_extension.py --production \
+  --api https://api.example.com/api/v1 \
+  --app https://app.example.com \
+  --output client/public/baitlock-extension.zip
 ```
 
-## Audit fixes and deployment checks
+The builder aligns configuration, permissions, content-script matches, and connection policy. Unlike the dashboard setting, its API argument **includes `/api/v1`**. Keep the checked-in archive: dashboard download links use it.
 
-The original findings are preserved in `AUDIT_REPORT.md`; `AUDIT_RESOLUTION.md` tracks every finding against the current implementation.
+Health endpoints: `/api/v1/live` checks process liveness; `/api/v1/ready` returns 503 if the database or shipped model is unavailable; `/api/v1/health` returns diagnostic status and can return HTTP 200 while degraded.
 
-Authentication uses one-hour access tokens by default, with explicit sign-in after expiry. Sessions are capped at ten per account. Account deletion and sensitive profile changes require the current password. A password change revokes existing sessions. The API's server-side session check also rejects revoked, expired and inactive accounts.
+## Security and privacy limits
 
-Community votes are advisory and cannot alter a detection verdict. The synthetic fraud model is disabled by default and always disabled in production. Production transaction screening uses deterministic rules until an independently validated model is provided; it is not a payment authorization system.
+- Treat Baitlock as a prototype requiring deployment review. Use HTTPS, trusted proxy boundaries, and shared ingress rate, connection, and request-size limits. Application rate limits and AI concurrency are per worker. Registration lacks an application rate limit; public scans can store anonymous events, so operators need abuse controls and retention limits.
+- Tokens expire after one hour by default and are validated against server sessions. Dashboard local storage and extension storage can expose them to compromised scripts or browser profiles. Password changes revoke sessions; sensitive profile changes and account deletion require the current password.
+- Browsing URLs go to the configured API. Deep scans may contact destinations; excerpts and chat may reach Ollama or Groq, including fallback providers. Evaluate operators before submitting confidential content.
+- Stored phishing events omit page text, URL credentials, query strings, fragments, and likely secret path segments. Redaction is heuristic and cannot identify all sensitive paths or free-text reasons. Local extension results contain full URLs; the 200-entry result map prunes old entries on writes, while separate latest-result fields can remain longer.
+- Users can clear events/chat and delete account records. Operators control backups and access logs, which may retain copies. Avoid logging tokens, page bodies, and URL queries. See [`PRIVACY.md`](PRIVACY.md).
+- Development skips model signatures unless configured; production verifies them. Missing artifacts can still activate fallback scoring, so gate traffic on readiness. Allow lists can bypass detection, reputation data can become stale, and synthetic fraud scoring is disabled by default and always disabled in production.
 
-### Run verification
+Keep secrets out of Git and browser configuration. Revoke or rotate any credential that was ever committed, even after deleting it; normal commits retain historical copies. History rewriting does not replace rotation.
+
+## Verification
+
+From the repository root:
 
 ```bash
 uv sync --project server --frozen
 uv run --project server pytest -q server/tests
 python3 -m unittest discover -s tests -p 'test_*.py'
 node --test tests/*.test.cjs
+python3 scripts/build_extension.py --output /tmp/baitlock-extension-check.zip
 cd client
 npm ci
 npm run lint
 npx tsc --noEmit
 npm run build
+npm audit
 ```
 
-The frontend bundles its Inter and Fira Code Latin fonts and their licenses, so production builds do not need Google Fonts access. CI runs the same checks automatically. Backend tests use isolated databases and mock external AI and page-fetch traffic.
+Choose a suitable temporary archive path on Windows. CI also rehearses the Windows demo. Tests isolate databases and mock external AI/page fetching; they do not validate production load, every browser, or current model quality. Bundled local fonts avoid build-time Google Fonts requests.
 
-### Sign the model and migrate
+## Documentation and licensing
 
-Set a separate, strong `MODEL_HMAC_KEY` in your deployment's secret store and trusted build environment. From `server/`, sign the known-good model before packaging:
+[`DOCS.md`](DOCS.md) covers the API. [`AUDIT_REPORT.md`](AUDIT_REPORT.md), [`AUDIT_RESOLUTION.md`](AUDIT_RESOLUTION.md), [`INTEGRATION_RESULTS.md`](INTEGRATION_RESULTS.md), and [`FEATURE_TEST_REPORT.md`](FEATURE_TEST_REPORT.md) preserve earlier findings and dated evidence. [`STORE_LISTING.md`](STORE_LISTING.md) contains draft submission materials requiring operator-specific privacy/contact details.
 
-```bash
-uv run python -m app.features.phishing.phishing_ml --sign
-uv run alembic upgrade head
-```
-
-Ship the `.pkl.sig` with the artifact, and provide the same key to the API. Do not re-sign a model at server startup: signatures must establish trust before deserialization. Retraining must also update the reviewed constructor allowlist and model card when the artifact format changes.
-
-Back up existing databases before migration. Audit migrations retain distinct user/domain decisions, collapse duplicate decisions to their latest row and invalidate legacy sessions that lack the new session identifier. Historical raw session IPs are cleared; new sessions store network prefixes. Existing sessions may require a fresh sign-in after upgrading. An old database without migration history needs the repair procedure documented above; do not stamp a populated database to `head`.
-
-### Build a release extension
-
-```bash
-python3 scripts/build_extension.py \
-  --production \
-  --api https://YOUR_API_HOST/api/v1 \
-  --app https://YOUR_DASHBOARD_HOST \
-  --output client/public/baitlock-extension.zip
-```
-
-Use your actual HTTPS origins. The builder generates matching configuration, API/dashboard host permissions, content-script matches and connection CSP. It rejects insecure release URLs and replaces the output archive atomically. The checked-in unpacked extension remains configured for localhost development. It never asks for access to all sites merely to reach the API.
-
-The dashboard may sync an authenticated session into the extension after server validation. Signing in from the popup signs in the extension only; it no longer injects tokens into dashboard tabs. Expired sessions prompt a fresh sign-in. A failed scan holds the destination and offers an explicit continue button.
-
-### Containers and operations
-
-`compose.yaml` supplies API and dashboard services. Copy and configure `server/.env`, sign the trusted model, then run `docker compose up --build`. The example binds ports to loopback for a local HTTPS reverse proxy. Set the dashboard's public API URL at image build time. Set `ALLOWED_ORIGINS` to the real HTTPS dashboard origin, keep database and secret files private, and rate-limit at the ingress when running several workers or replicas. In-process rate limits and AI concurrency limits are per worker.
-
-Use `/api/v1/live` for process liveness and `/api/v1/ready` for readiness (503 if the database or shipped model is unavailable). `/api/v1/health` remains a diagnostic endpoint. Capture Uvicorn/application logs with your deployment platform, apply log retention there, and avoid logging authorization headers, page bodies or full scanned URL queries.
-
-The application uses explicit bearer headers rather than ambient authentication cookies; a separate CSRF cookie middleware is unnecessary for these endpoints. SQLAlchemy parameter binding and schema validation apply at their respective boundaries; blanket string sanitization can corrupt the URLs being analyzed. Store keys in your platform's secret manager and inject them as environment variables. Rotate provider keys there and restart workers; rotating the JWT key invalidates signed tokens, and rotating the model key requires re-signing the trusted artifact.
-
-See `PRIVACY.md` and `STORE_LISTING.md` for data handling and store submission materials. Public domains, deployment credentials, legal operator/contact details and real deployment screenshots must be supplied by the operator before publication. No deployment or store submission is performed by these changes.
+There is no top-level application license in this repository; this README grants no additional permissions. Preserve the [bundled font licenses](client/app/fonts/) and review upstream dependency and dataset terms before redistribution.

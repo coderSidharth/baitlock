@@ -65,3 +65,15 @@ Thumbs.db
 *.db-journal
 .pytest_cache/
 .demo/
+
+# Private key material and deployment-specific model signatures
+*.pem
+*.key
+*.p12
+*.pfx
+*.pkl.sig
+
+# Generated verification output
+.coverage
+htmlcov/
+.ruff_cache/
