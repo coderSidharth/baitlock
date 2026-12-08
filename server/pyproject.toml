@@ -23,7 +23,6 @@ dependencies = [
     "requests>=2.31.0,<3",
     # Auth
     "pyjwt>=2.15.1,<3",
-    "google-auth>=2.27.0,<3",
     "bcrypt>=4.0.0,<6",
     "email-validator>=2.0.0,<3",
     "python-multipart>=0.0.9,<1",

@@ -38,7 +38,7 @@ uv run alembic upgrade head
 uv run uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Set a private, stable `SECRET_KEY` in `server/.env`. Generate one with `python -c "import secrets; print(secrets.token_urlsafe(64))"`. Without one, development uses a temporary key and sessions reset on restart. Ollama is the default AI provider; Groq needs your own `GROQ_API_KEY`. AI configuration is optional for URL checks, and content analysis can fall back between configured providers.
+Set a private, stable `SECRET_KEY` in `server/.env`. Generate one from `server/` with `uv run python -c "import secrets; print(secrets.token_urlsafe(64))"`. Without one, development uses a temporary key and sessions reset on restart. Ollama is the default AI provider; Groq needs your own `GROQ_API_KEY`. AI configuration is optional for URL checks, and content analysis can fall back between configured providers.
 
 In a second terminal, from the repository root:
 
